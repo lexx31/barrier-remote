@@ -2,7 +2,7 @@
 // ВЕРСИЯ ИСПРАВЛЕННАЯ (2026-12-18): надёжная регистрация + русские подсказки об ошибках.
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide Session; // Session — наш класс из services/session.dart
 
 import '../services/cloud.dart';
 import '../services/session.dart';

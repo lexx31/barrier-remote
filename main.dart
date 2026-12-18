@@ -78,7 +78,7 @@ class _RootState extends State<Root> {
       await Session.i.refreshBarriers();
       setState(() { loading = false; next = const HomeScreen(); });
     } catch (e) {
-      setState(() { loading = false; next = const LoginScreen(initialError: 'Ошибка связи с облаком: $e'); });
+      setState(() { loading = false; next = LoginScreen(initialError: 'Ошибка связи с облаком: $e'); });
     }
   }
 
