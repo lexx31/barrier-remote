@@ -17,11 +17,11 @@ jobs:
           for f in ble.dart cloud.dart session.dart; do [ -f "$f" ] && mv "$f" lib/services/; done
           ls -R lib
 
-      # 1. СНАЧАЛА устанавливаем Flutter (порядок шагов важен!)
+      # 1. Устанавливаем Flutter 3.27.1 (версия, совместимая с app_links 6.4.1)
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.24.5
+          flutter-version: 3.27.1
           cache: true
 
       # 2. Java 17 — ровно то, что нужно Android-сборке
@@ -53,13 +53,26 @@ jobs:
             grep -n "minSdk" "$GRADLE" || true
           fi
 
+      # 6. Патч build.gradle плагина app_links (если проблема сохраняется)
+      - name: Патч build.gradle плагина app_links
+        run: |
+          PLUGIN_GRADLE=$(find ~/.pub-cache -path "*/app_links-*/android/build.gradle" | head -n 1)
+          if [ -n "$PLUGIN_GRADLE" ] && [ -f "$PLUGIN_GRADLE" ]; then
+            echo "Патчим: $PLUGIN_GRADLE"
+            sed -i -E 's/compileSdk\s*=\s*flutter\.compileSdkVersion/compileSdk = 34/g' "$PLUGIN_GRADLE"
+            sed -i -E 's/compileSdkVersion\s+flutter\.compileSdkVersion/compileSdkVersion 34/g' "$PLUGIN_GRADLE"
+            grep -n "compileSdk" "$PLUGIN_GRADLE" || true
+          else
+            echo "Файл build.gradle плагина app_links не найден — пропускаем патч."
+          fi
+
       - name: Flutter pub get
         run: flutter pub get
 
       - name: Сборка release APK
         run: flutter build apk --release
 
-      # 6. APK публикуется как артефакт сборки
+      # 7. APK публикуется как артефакт сборки
       - uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
