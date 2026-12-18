@@ -1,5 +1,4 @@
 # Автосборка APK в GitHub Actions (бесплатно, без Flutter на компьютере).
-# Результат: вкладка Actions → завершённая сборка «Build APK» → артефакт app-release-apk.
 name: Build APK
 on: [push, workflow_dispatch]
 
@@ -8,6 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # 0. Если dart-файлы лежат в корне, раскладываем их по структуре lib/.
+      - name: Собрать структуру lib/
+        run: |
+          mkdir -p lib/screens lib/services
+          for f in main.dart models.dart; do [ -f "$f" ] && mv "$f" lib/; done
+          for f in add_barrier_screen.dart barriers_screen.dart device_screen.dart home_screen.dart login_screen.dart map_screen.dart qr_screen.dart revoked_screen.dart settings_screen.dart; do [ -f "$f" ] && mv "$f" lib/screens/; done
+          for f in ble.dart cloud.dart session.dart; do [ -f "$f" ] && mv "$f" lib/services/; done
+          ls -R lib
 
       # 1. СНАЧАЛА устанавливаем Flutter (порядок шагов важен!)
       - uses: subosito/flutter-action@v2
@@ -21,9 +29,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # 3. Генерируем Android-обвязку проекта (папку android)
+      # 3. Генерируем Android-обвязку проекта
       - name: Создать Android-обвязку проекта
-        run: flutter create . --org ru.barrier --project-name barrier_remote --platforms android
+        run: |
+          flutter create . --org ru.barrier --project-name barrier_remote --platforms android
+          rm -rf test analysis_options.yaml
 
       # 4. Подставляем наш манифест (права Bluetooth/локация/русское имя)
       - name: Заменить AndroidManifest
@@ -32,7 +42,7 @@ jobs:
             cp AndroidManifest_заменить_этим.xml android/app/src/main/AndroidManifest.xml
           fi
 
-      # 5. Минимальная версия Android 6.0 (нужно некоторым плагинам)
+      # 5. Минимальная версия Android 6.0
       - name: Минимальный Android 6.0
         run: |
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle || true
@@ -41,7 +51,7 @@ jobs:
       - run: flutter pub get
       - run: flutter build apk --release
 
-      # 6. APK публикуется как артефакт сборки — скачайте из вкладки Actions
+      # 6. APK публикуется как артефакт сборки
       - uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
