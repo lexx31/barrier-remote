@@ -1,0 +1,49 @@
+# Автосборка APK в GitHub Actions (бесплатно, без Flutter на компьютере).
+# Инструкция: 4_app/README_app_RU.md, раздел «Вариант А».
+# Результат: вкладка Actions → завершённая сборка «Build APK» → артефакт app-release-apk.
+name: Build APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1. СНАЧАЛА устанавливаем Flutter (порядок шагов важен!)
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.24.5
+
+      # 2. Java 17 — ровно то, что нужно Android-сборке
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 3. Генерируем Android-обвязку проекта (папку android)
+      - name: Создать Android-обвязку проекта
+        run: flutter create . --org ru.barrier --project-name barrier_remote --platforms android
+
+      # 4. Подставляем наш манифест (права Bluetooth/локация/русское имя)
+      - name: Заменить AndroidManifest
+        run: |
+          if [ -f AndroidManifest_заменить_этим.xml ]; then
+            cp AndroidManifest_заменить_этим.xml android/app/src/main/AndroidManifest.xml
+          fi
+
+      # 5. Минимальная версия Android 6.0 (нужно некоторым плагинам)
+      - name: Минимальный Android 6.0
+        run: |
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle || true
+
+      - run: flutter pub get
+      - run: flutter build apk --release
+
+      # 6. APK публикуется как артефакт сборки — скачайте из вкладки Actions
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
