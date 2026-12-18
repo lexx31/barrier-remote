@@ -17,7 +17,6 @@ class Ble {
   BluetoothCharacteristic? _rx, _tx;
   final Queue<String> _queue = ListQueue<String>();
   String _acc = '';
-  String info = '';
 
   bool get connected => dev?.isConnected ?? false;
 
@@ -91,7 +90,6 @@ class Ble {
   // ---------- высокоуровневые операции ----------
   Future<Map<String, String>> info() async {
     final r = await sendCmd('INFO');
-    info = r;
     final map = <String, String>{};
     for (final kv in r.split(' ')) {
       final p = kv.split('=');

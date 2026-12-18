@@ -1,6 +1,8 @@
 // Работа с Supabase: вход, приглашения, шлагбаумы, аренда доступа
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models.dart';
+
 class AccessRevoked implements Exception {
   final String msg;
   AccessRevoked(this.msg);

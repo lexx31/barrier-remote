@@ -1,5 +1,6 @@
 // Экран QR: первое подключение (приглашение) и привязка пульта (админ)
 import 'package:flutter/material.dart';
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';

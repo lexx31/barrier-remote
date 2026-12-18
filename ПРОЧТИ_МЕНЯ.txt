@@ -1,0 +1,13 @@
+ЭТИ 6 ФАЙЛОВ заменить в репозитории barrier-remote (github.com/lexx31/barrier-remote):
+
+1. Откройте репозиторий → Add file → Upload files.
+2. Перетащите ВСЕ 6 файлов (pubspec.yaml, ble.dart, cloud.dart, qr_screen.dart,
+   device_screen.dart, add_barrier_screen.dart).
+3. GitHub скажет, что файлы с такими именами уже есть, и заменит их — это правильно.
+4. Commit changes.
+5. Затем замените содержимое .github/workflows/build_apk.yml на новое
+   (файл → карандаш-редактор) — новое содержание в чате у ассистента.
+6. Сборка запустится сама: вкладка Actions → зелёный ✔ → артефакт app-release-apk.
+
+Если сборка снова покраснеет — пришлите скриншот УПАВШЕГО шага
+(кликните на красный шаг в списке внутри сборки).

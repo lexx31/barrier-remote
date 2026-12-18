@@ -27,7 +27,8 @@ class _DeviceScreenState extends State<DeviceScreen> {
       ScanResult? found;
       await for (final s in Ble.i.scanForRemotes()) { found = s; break; }
       if (found == null) { setState(() { status = 'Пульт не найден. Подойдите ближе и попробуйте снова.'; }); return; }
-      setState(() => status = 'Подключение к ${found.advertisementData.advName}...');
+      final nm = found.advertisementData.advName;
+      setState(() => status = 'Подключение к ${nm.isEmpty ? 'пульту' : nm}...');
       await Ble.i.connect(found.device);
       info = await Ble.i.info();
       // авто-выдача свежей аренды (и проверка доступа)
