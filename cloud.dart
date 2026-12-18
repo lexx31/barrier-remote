@@ -1,4 +1,5 @@
 // Работа с Supabase: вход, приглашения, шлагбаумы, аренда доступа
+// ВЕРСИЯ ИСПРАВЛЕННАЯ (2026-12-18): клиент создаётся один раз, сессия не теряется.
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models.dart';
@@ -14,10 +15,10 @@ class Cloud {
   static final Cloud i = Cloud._();
   Cloud._();
   SupabaseClient? _c;
+  String? _url;
+  String? _key;
 
-  void init(String url, String key) {
-    // Допускаем адрес с хвостом «/rest/v1» (как на странице Data API) и слэшами:
-    // клиенту нужен только корень проекта — https://xxxx.supabase.co
+  String _norm(String url) {
     var u = url.trim();
     while (u.endsWith('/')) {
       u = u.substring(0, u.length - 1);
@@ -25,8 +26,32 @@ class Cloud {
     if (u.toLowerCase().endsWith('/rest/v1')) {
       u = u.substring(0, u.length - '/rest/v1'.length);
     }
-    Supabase.initialize(url: u, anonKey: key);
+    return u;
+  }
+
+  /// Клиент создаётся ОДИН раз за работу приложения.
+  /// Повторный вызов с тем же адресом/ключом ничего не пересоздаёт —
+  /// иначе теряется сессия пользователя (это был источник NOT_AUTHENTICATED).
+  void init(String url, String key) {
+    final u = _norm(url);
+    final k = key.trim();
+    if (_c != null && _url == u && _key == k) return;
+    if (_c != null) {
+      throw Exception('Настроено другое облако. Полностью закройте приложение и отсканируйте QR заново.');
+    }
+    Supabase.initialize(url: u, anonKey: k);
+    _url = u;
+    _key = k;
     _c = Supabase.instance.client;
+  }
+
+  /// Сохранённая сессия восстанавливается не мгновенно — ждём до 3 секунд.
+  Future<void> waitSession() async {
+    if (_c == null) return;
+    for (int n = 0; n < 15; n++) {
+      if (_c!.auth.currentSession != null) return;
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
   }
 
   SupabaseClient get c => _c!;
@@ -58,7 +83,9 @@ class Cloud {
     final bars = await c.from('barriers').select().order('name');
     final codes = await c.from('barrier_codes').select().order('created_at');
     final byBar = <int, Map<String, dynamic>>{};
-    for (final cd in codes) byBar[cd['barrier_id'] as int] = cd;
+    for (final cd in codes) {
+      byBar[cd['barrier_id'] as int] = cd;
+    }
     final list = <Barrier>[];
     for (final b in bars) {
       final cd = byBar[b['id']];
@@ -83,7 +110,7 @@ class Cloud {
     if (code != null && code.edges > 0) {
       await c.from('barrier_codes').insert({...code.toInsert(), 'barrier_id': ins['id'], 'added_by': c.auth.currentUser?.id});
     }
-    return Barrier(id: ins['id'], name: name, lat: lat, lng: lng, note: note, code: code);
+    return Barrier(id: ins['id'] as int, name: name, lat: lat, lng: lng, note: note, code: code);
   }
 
   Future<void> deleteBarrier(int id) async {

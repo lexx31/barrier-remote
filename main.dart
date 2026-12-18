@@ -1,4 +1,5 @@
 // Пульт шлагбаумов — главный файл приложения
+// ВЕРСИЯ ИСПРАВЛЕННАЯ (2026-12-18): ждём восстановление сессии, не сбрасываем конфигурацию.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -52,20 +53,21 @@ class _RootState extends State<Root> {
     }
     try {
       await Session.i.initCloud();
+      await Cloud.i.waitSession(); // дожидаемся восстановления сохранённой сессии
     } catch (e) {
-      setState(() { loading = false; next = const QrScreen(error: 'Не удалось подключиться. Отсканируйте QR заново.'); });
+      setState(() { loading = false; next = const QrScreen(error: 'Не удалось подключиться. Проверьте интернет и отсканируйте QR заново.'); });
       return;
     }
     if (!Cloud.i.signedIn) {
       setState(() { loading = false; next = const LoginScreen(); });
       return;
     }
-    // проверка, что доступ ещё активен
     try {
       Session.i.profile = await Cloud.i.myProfile();
       if (Session.i.profile == null) {
-        await Session.i.onRevoked();
-        setState(() { loading = false; next = const QrScreen(error: 'Профиль не найден.'); });
+        // выходим, но конфигурацию облака сохраняем — повторный QR не нужен
+        try { await Cloud.i.signOut(); } catch (_) {}
+        setState(() { loading = false; next = const LoginScreen(initialError: 'Профиль не найден в облаке. Попросите администратора проверить шаг 3 инструкции, затем войдите снова.'); });
         return;
       }
       if (Session.i.profile!['is_active'] != true) {
@@ -76,7 +78,7 @@ class _RootState extends State<Root> {
       await Session.i.refreshBarriers();
       setState(() { loading = false; next = const HomeScreen(); });
     } catch (e) {
-      setState(() { loading = false; next = const LoginScreen(); });
+      setState(() { loading = false; next = const LoginScreen(initialError: 'Ошибка связи с облаком: $e'); });
     }
   }
 
@@ -93,5 +95,5 @@ Future<void> restartApp(BuildContext context) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.reload();
   Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-    MaterialPageRoute(builder: (_) => const Root()), (_) => false);
+      MaterialPageRoute(builder: (_) => const Root()), (_) => false);
 }
